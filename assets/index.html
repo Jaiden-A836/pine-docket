@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pine Docket</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --bg: #0E1E26; --accent: #33F8E9; --danger: #FB6CB7; --text: #DFEBEE; --card: color-mix(in srgb, var(--bg) 88%, var(--text)); --line: color-mix(in srgb, var(--text) 16%, transparent); --font: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --radius: 4px; --pad: 14px; --weight: 500; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); }
+main { max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 1.7rem; }
+h1 span { color: var(--accent); }
+.tagline { margin: 4px 0 20px; opacity: .7; font-size: .95rem; }
+.count { padding: 2px 12px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); font-weight: 600; font-size: .9rem; }
+form, .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--pad); }
+form { display: grid; grid-template-columns: 1fr 140px 110px auto; gap: 10px; align-items: end; margin-bottom: 18px; }
+label { display: block; font-size: .78rem; opacity: .75; margin-bottom: 3px; }
+input[type=text], input[type=number], input[type=search] { width: 100%; padding: 9px 10px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: calc(var(--radius) * .6); }
+input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+button { font: inherit; font-weight: 600; cursor: pointer; padding: 9px 16px; color: var(--bg); background: var(--accent); border: 0; border-radius: 8px; }
+button.small { padding: 4px 10px; font-size: .8rem; color: var(--danger); background: transparent; border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); font-weight: 500; }
+.search { margin-bottom: 12px; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: calc(var(--pad) * .65) var(--pad); }
+li .title { font-weight: var(--weight); overflow-wrap: anywhere; }
+li .id { opacity: .5; font-size: .8rem; margin-right: 8px; }
+.chip { font-size: .75rem; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); opacity: .9; }
+.empty { text-align: center; padding: 28px 12px; opacity: .65; }
+#error { min-height: 1.4em; margin: 8px 0; color: var(--danger); font-size: .9rem; }
+.hint { font-size: .8rem; opacity: .6; margin-top: 18px; }
+@media (max-width: 640px) { form { grid-template-columns: 1fr 1fr; } form .wide { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span>Pine Docket</span></h1>
+    <span class="count" id="count">0</span>
+  </header>
+  <p class="tagline">Tagged quick-capture notes. Stored as Markdown Ledger.</p>
+  <form id="add" autocomplete="off">
+    <div class="wide"><label for="title">What do you want to add?</label><input id="title" type="text" name="title" required placeholder="Type here and press Enter"></div>
+    <div><label for="tag">Group</label><input id="tag" type="text" name="tag" placeholder="optional"></div>
+    <div><label for="priority" id="priority-label">Priority</label><input id="priority" type="number" name="priority" min="0" placeholder="optional"></div>
+    <button type="submit">Add</button>
+  </form>
+  <div id="error" role="alert"></div>
+  <div class="search"><label for="q" id="search-label">Search</label><input id="q" type="search" placeholder="Type to search"></div>
+  <ul id="list"></ul>
+  <p class="hint" id="hint"></p>
+</main>
+<script>
+"use strict";
+const token = new URLSearchParams(location.search).get("t") || "";
+const $ = (id) => document.getElementById(id);
+async function call(path, method, body) {
+  const res = await fetch(path + (path.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(token), { method, body, headers: body ? { "Content-Type": "application/x-www-form-urlencoded" } : {} });
+  const data = await res.json().catch(() => ({ error: res.statusText }));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+function show(data) {
+  $("error").textContent = "";
+  const noun = data.noun;
+  document.title = "Pine Docket";
+  $("count").textContent = data.total + " " + noun + (data.total === 1 ? "" : "s");
+  $("priority-label").textContent = data.priority_label[0].toUpperCase() + data.priority_label.slice(1) + " (0-" + data.max_priority + ")";
+  $("priority").max = data.max_priority; $("priority").placeholder = "default " + data.default_priority;
+  $("tag").maxLength = data.tag_max; $("tag").placeholder = "default " + data.default_tag;
+  $("title").maxLength = data.title_max;
+  $("hint").textContent = "Search help: " + data.query_help + ". Saved in " + data.file + ".";
+  const list = $("list");
+  list.replaceChildren();
+  if (data.items.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty"; empty.style.display = "block";
+    empty.textContent = data.total === 0 ? "Nothing here yet. Add your first " + noun + " above." : "No " + noun + " matches your search.";
+    list.append(empty);
+  }
+  for (const item of data.items) {
+    const row = document.createElement("li");
+    const title = document.createElement("div"); title.className = "title";
+    const id = document.createElement("span"); id.className = "id"; id.textContent = "#" + item.id;
+    title.append(id, item.title);
+    const chip = document.createElement("span"); chip.className = "chip"; chip.textContent = item.tag + " · " + item.priority;
+    const del = document.createElement("button"); del.className = "small"; del.textContent = "Delete"; del.setAttribute("aria-label", "Delete " + item.title);
+    del.addEventListener("click", () => run(() => call("/api/remove", "POST", "id=" + item.id)));
+    row.append(title, chip, del); list.append(row);
+  }
+}
+async function run(action) {
+  try { await action(); await refresh(); } catch (err) { $("error").textContent = err.message; }
+}
+async function refresh() { show(await call("/api/items?q=" + encodeURIComponent($("q").value), "GET")); }
+$("add").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const body = new URLSearchParams(new FormData($("add"))).toString();
+  run(async () => { await call("/api/add", "POST", body); $("add").reset(); $("title").focus(); });
+});
+$("q").addEventListener("input", () => run(async () => {}));
+refresh().catch((err) => { $("error").textContent = err.message; });
+$("title").focus();
+</script>
+</body>
+</html>

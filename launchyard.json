@@ -1,0 +1,84 @@
+{
+  "launchyard_version": "0.1.0",
+  "pack": "default",
+  "pack_version": "0.1.0",
+  "spec": {
+    "title": "Pine Docket",
+    "slug": "pine-docket",
+    "genre": "workflow",
+    "seed": 681373191,
+    "os_target": "macos",
+    "edition": "rust-web",
+    "language": "rust",
+    "components": {
+      "domain": {
+        "slot": "domain",
+        "id": "note_vault",
+        "name": "Note Vault",
+        "desc": "Tagged quick-capture notes"
+      },
+      "query": {
+        "slot": "query",
+        "id": "fuzzy_search",
+        "name": "Substring Search",
+        "desc": "Case-insensitive keyword lookup"
+      },
+      "storage": {
+        "slot": "storage",
+        "id": "markdown_store",
+        "name": "Markdown Ledger",
+        "desc": "Plain-text Markdown table file",
+        "extra": {
+          "file": "items.md"
+        }
+      },
+      "style": {
+        "slot": "style",
+        "id": "mono",
+        "name": "Monospace",
+        "desc": "Everything in a typewriter face",
+        "extra": {
+          "font": "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
+          "pad": "14px",
+          "radius": "4px",
+          "weight": "500"
+        }
+      },
+      "theme": {
+        "slot": "theme",
+        "id": "slate_clean",
+        "name": "Slate Clean",
+        "desc": "Sky blue on slate",
+        "extra": {
+          "accent": "#38BDF8",
+          "bg": "#0F172A",
+          "danger": "#FB7185",
+          "text": "#E2E8F0"
+        }
+      }
+    },
+    "params": {
+      "hue_shift": -23,
+      "list_limit": 30,
+      "tag_max": 21,
+      "title_max": 64,
+      "tone_shift": -1
+    },
+    "description": "Pine Docket is a workflow helper built in Rust that keeps a list of Note Vault in a Markdown Ledger file and finds them with Substring Search. It opens in a browser window, also works from the terminal, has no dependencies and is covered by tests."
+  },
+  "fingerprint": "98b96b9901d0a5453d01751d3714de766eadd44a8a0e07ea66c965e171ce01e6",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "src/main.rs",
+    "tests/cli.rs",
+    "README.md",
+    ".gitignore",
+    "src/gui.rs",
+    "src/app.rs",
+    "assets/index.html",
+    "tests/gui.rs",
+    ".github/workflows/ci.yml"
+  ],
+  "throwaway": false
+}
